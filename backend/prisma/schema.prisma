@@ -1,0 +1,225 @@
+// Gymix Gym Management Database Schema
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// User model for admin/staff authentication
+model User {
+  id        String     @id @default(uuid())
+  email     String     @unique
+  password  String
+  name      String
+  role      Role       @default(STAFF)
+  isActive  Boolean    @default(true)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  auditLogs AuditLog[]
+}
+
+enum Role {
+  ADMIN
+  MANAGER
+  STAFF
+  TRAINER
+}
+
+// Gym Member
+model Member {
+  id               String              @id @default(uuid())
+  memberNumber     String              @unique
+  firstName        String
+  lastName         String
+  email            String              @unique
+  phone            String?
+  dateOfBirth      DateTime?
+  gender           Gender?
+  address          String?
+  emergencyContact String?
+  emergencyPhone   String?
+  profileImage     String?
+  status           MemberStatus        @default(ACTIVE)
+  joinDate         DateTime            @default(now())
+  notes            String?
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
+  memberships      MembershipHistory[]
+  payments         Payment[]
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+}
+
+enum MemberStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+  EXPIRED
+}
+
+// Membership Plan
+model MembershipPlan {
+  id          String              @id @default(uuid())
+  name        String              @unique
+  description String?
+  price       Decimal             @db.Decimal(10, 2)
+  duration    Int // in days
+  features    String[]
+  maxMembers  Int? // null means unlimited
+  isActive    Boolean             @default(true)
+  sortOrder   Int                 @default(0)
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+  memberships MembershipHistory[]
+}
+
+// Membership History
+model MembershipHistory {
+  id        String           @id @default(uuid())
+  memberId  String
+  planId    String
+  startDate DateTime
+  endDate   DateTime
+  status    MembershipStatus @default(ACTIVE)
+  notes     String?
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+  member    Member           @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  plan      MembershipPlan   @relation(fields: [planId], references: [id])
+}
+
+enum MembershipStatus {
+  ACTIVE
+  EXPIRED
+  CANCELLED
+  FROZEN
+}
+
+// Payment
+model Payment {
+  id            String        @id @default(uuid())
+  memberId      String
+  amount        Decimal       @db.Decimal(10, 2)
+  paymentMethod PaymentMethod
+  paymentDate   DateTime      @default(now())
+  description   String?
+  referenceNo   String?
+  status        PaymentStatus @default(COMPLETED)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  member        Member        @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  invoice       Invoice?
+}
+
+enum PaymentMethod {
+  CASH
+  CARD
+  BANK_TRANSFER
+  ONLINE
+  CHECK
+}
+
+enum PaymentStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  REFUNDED
+}
+
+// Invoice
+model Invoice {
+  id            String        @id @default(uuid())
+  invoiceNumber String        @unique
+  paymentId     String        @unique
+  issuedDate    DateTime      @default(now())
+  dueDate       DateTime?
+  totalAmount   Decimal       @db.Decimal(10, 2)
+  tax           Decimal?      @db.Decimal(10, 2)
+  discount      Decimal?      @db.Decimal(10, 2)
+  status        InvoiceStatus @default(PAID)
+  notes         String?
+  pdfUrl        String?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  payment       Payment       @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+}
+
+enum InvoiceStatus {
+  DRAFT
+  ISSUED
+  PAID
+  OVERDUE
+  CANCELLED
+}
+
+// Staff
+model Staff {
+  id           String      @id @default(uuid())
+  employeeId   String      @unique
+  firstName    String
+  lastName     String
+  email        String      @unique
+  phone        String?
+  position     String
+  department   String?
+  hireDate     DateTime
+  salary       Decimal?    @db.Decimal(10, 2)
+  status       StaffStatus @default(ACTIVE)
+  profileImage String?
+  address      String?
+  notes        String?
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+}
+
+enum StaffStatus {
+  ACTIVE
+  ON_LEAVE
+  TERMINATED
+}
+
+// Trainer
+model Trainer {
+  id              String        @id @default(uuid())
+  firstName       String
+  lastName        String
+  email           String        @unique
+  phone           String?
+  specializations String[]
+  certifications  String[]
+  bio             String?
+  profileImage    String?
+  hourlyRate      Decimal?      @db.Decimal(10, 2)
+  status          TrainerStatus @default(ACTIVE)
+  hireDate        DateTime?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+}
+
+enum TrainerStatus {
+  ACTIVE
+  INACTIVE
+  ON_LEAVE
+}
+
+// Audit Log
+model AuditLog {
+  id        String   @id @default(uuid())
+  userId    String
+  action    String
+  entity    String
+  entityId  String?
+  oldData   Json?
+  newData   Json?
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id])
+}

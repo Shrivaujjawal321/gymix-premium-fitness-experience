@@ -1,0 +1,8 @@
+{
+  "name": "Gymix - Premium Fitness Experience",
+  "description": "A high-end fitness platform featuring personalized training, AI-powered health insights, and a sophisticated dark-themed workout community.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone"
+  ]
+}
